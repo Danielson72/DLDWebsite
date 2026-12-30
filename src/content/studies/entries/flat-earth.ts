@@ -23,7 +23,7 @@ const study: Study = {
       kind: 'text',
       heading: 'What Scripture says about the shape of the world',
       blocks: [
-        'These are the passages people bring to this question, grouped by the part.',
+        'These are the passages people bring to this question, grouped by the part of the world they describe.',
         {
           type: 'group',
           title: 'The earth, set and stretched out',
