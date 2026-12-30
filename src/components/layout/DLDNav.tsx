@@ -5,6 +5,7 @@ const navLinks = [
   { to: '/', label: 'Home' },
   { to: '/services', label: 'Services' },
   { to: '/software-development', label: 'Software Dev' },
+  { to: '/studies', label: 'Bible Studies' },
   { to: '/music', label: 'Music' },
   { to: '/youtube', label: 'YouTube' },
   { to: '/about', label: 'About' },
@@ -37,7 +38,7 @@ export function DLDNav() {
         </Link>
 
         {/* Desktop links */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="hidden lg:flex items-center gap-8">
           {navLinks.map((link) => (
             <Link
               key={link.to}
@@ -57,7 +58,7 @@ export function DLDNav() {
         </nav>
 
         {/* Mobile right side */}
-        <div className="md:hidden flex items-center gap-3">
+        <div className="lg:hidden flex items-center gap-3">
           <Link to="/contact"
             className="px-4 py-1.5 rounded-full text-xs font-manrope font-bold bg-[#EEC14E] text-[#001315]">
             Book a Call
@@ -75,7 +76,7 @@ export function DLDNav() {
 
       {/* Mobile dropdown */}
       {menuOpen && (
-        <div className="md:hidden absolute top-16 left-0 right-0 z-50 flex flex-col gap-1 py-4 px-6"
+        <div className="lg:hidden absolute top-16 left-0 right-0 z-50 flex flex-col gap-1 py-4 px-6"
           style={{
             background: 'rgba(0,14,15,0.98)',
             borderBottom: '1px solid rgba(238,193,78,0.2)',
@@ -85,6 +86,7 @@ export function DLDNav() {
             { to: '/', label: 'Home' },
             { to: '/services', label: 'Services' },
             { to: '/software-development', label: 'Software Dev' },
+            { to: '/studies', label: 'Bible Studies' },
             { to: '/music', label: 'Music' },
             { to: '/youtube', label: 'YouTube' },
             { to: '/about', label: 'About' },

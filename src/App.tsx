@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { About } from './pages/About';
@@ -20,6 +21,15 @@ import { YouTube } from './pages/YouTube';
 import { Dashboard } from './pages/Dashboard';
 import { AuthCallback } from './pages/AuthCallback';
 
+// Loaded on demand, so the text of the studies doesn't slow the other pages.
+const StudiesPage = lazy(() =>
+  import('./pages/StudiesPage').then((module) => ({ default: module.StudiesPage }))
+);
+const StudyPage = lazy(() =>
+  import('./pages/StudyPage').then((module) => ({ default: module.StudyPage }))
+);
+const studyLoading = <div className="min-h-screen" style={{ backgroundColor: '#001315' }} />;
+
 function App() {
   return (
     <BrowserRouter>
@@ -34,6 +44,8 @@ function App() {
         <Route path="/music" element={<Music />} />
         <Route path="/ministry" element={<Ministry />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/studies" element={<Suspense fallback={studyLoading}><StudiesPage /></Suspense>} />
+        <Route path="/studies/:slug" element={<Suspense fallback={studyLoading}><StudyPage /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route path="about" element={<About />} />
           <Route path="music/upload" element={<MusicUpload />} />
