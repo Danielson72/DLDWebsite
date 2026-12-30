@@ -84,3 +84,53 @@ html, body {
   font-size: clamp(0.875rem, 2vw, 1rem);
 }
 
+/* Studies: printing a study, or making its PDF, gives dark ink on white paper
+   with the site's menus and buttons left out. */
+@media print {
+  .study-print header.sticky,
+  .study-print footer,
+  .study-print .study-back,
+  .study-print .study-actions,
+  .study-print .study-explore {
+    display: none !important;
+  }
+
+  .study-print,
+  .study-print * {
+    background: transparent !important;
+    color: #10201f !important;
+  }
+
+  .study-print article {
+    max-width: none;
+    padding: 0;
+  }
+
+  .study-print h1,
+  .study-print .study-kind,
+  .study-print cite {
+    color: #7a5600 !important;
+  }
+
+  .study-print h1,
+  .study-print h2,
+  .study-print .study-kind {
+    break-after: avoid;
+  }
+
+  .study-print blockquote,
+  .study-print figure,
+  .study-print li {
+    break-inside: avoid;
+  }
+
+  .study-print .study-verse,
+  .study-print .study-view {
+    border-color: #b07d00 !important;
+  }
+
+  @page {
+    size: letter;
+    margin: 0.8in;
+  }
+}

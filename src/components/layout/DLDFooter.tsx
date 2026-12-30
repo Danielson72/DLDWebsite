@@ -4,6 +4,7 @@ const navLinks = [
   { to: '/', label: 'Home' },
   { to: '/services', label: 'Services' },
   { to: '/software-dev', label: 'Software Dev' },
+  { to: '/studies', label: 'Bible Studies' },
   { to: '/about', label: 'About' },
   { to: '/blog', label: 'Blog' },
   { to: '/contact', label: 'Contact' },

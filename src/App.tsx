@@ -15,6 +15,8 @@ import { MusicUpload } from './pages/MusicUpload';
 import { MyMusic } from './pages/MyMusic';
 import { Register } from './pages/Register';
 import { Services } from './pages/Services';
+import { StudiesPage } from './pages/StudiesPage';
+import { StudyPage } from './pages/StudyPage';
 import { Success } from './pages/Success';
 import { YouTube } from './pages/YouTube';
 import { Dashboard } from './pages/Dashboard';
@@ -34,6 +36,8 @@ function App() {
         <Route path="/music" element={<Music />} />
         <Route path="/ministry" element={<Ministry />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/studies" element={<StudiesPage />} />
+        <Route path="/studies/:slug" element={<StudyPage />} />
         <Route path="/" element={<Layout />}>
           <Route path="about" element={<About />} />
           <Route path="music/upload" element={<MusicUpload />} />
