@@ -13,7 +13,7 @@ const study: Study = {
   order: 90,
   updated: '2026-12-30',
   explore: {
-    label: 'Open the 3D model',
+    label: 'Open the 3D model (sample button)',
     href: '/studies/sample-study',
     description: 'A study can link to something to explore, like the flat earth model.',
   },
