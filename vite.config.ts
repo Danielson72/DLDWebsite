@@ -12,7 +12,7 @@ export default defineConfig(({ command, mode }) => {
     root: '.',
     plugins: [react()],
     define: {
-      __SHOW_SAMPLE_STUDIES__: JSON.stringify(command === 'serve' || isPreview),
+      __SHOW_DRAFT_STUDIES__: JSON.stringify(command === 'serve' || isPreview),
     },
     optimizeDeps: {
       exclude: ['lucide-react'],

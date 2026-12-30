@@ -5,7 +5,9 @@ const modules = import.meta.glob<{ default: Study }>('./entries/*.ts', { eager: 
 
 export const studies: Study[] = Object.values(modules)
   .map((module) => module.default)
-  .filter((study) => study.status !== 'sample' || __SHOW_SAMPLE_STUDIES__)
+  .map((study): Study =>
+    study.status === 'draft' && !__SHOW_DRAFT_STUDIES__ ? { ...study, status: 'coming' } : study
+  )
   .sort((a, b) => a.order - b.order);
 
 export function findStudy(slug: string | undefined): Study | undefined {

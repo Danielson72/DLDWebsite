@@ -10,7 +10,7 @@ export function StudyCard({ study }: { study: Study }) {
     <>
       {study.status !== 'published' && (
         <span className="mb-4 self-start rounded-full border border-[#EEC14E]/40 px-3 py-1 font-manrope text-xs font-semibold text-[#EEC14E]">
-          {coming ? 'Coming soon' : 'Sample, preview only'}
+          {coming ? 'Coming soon' : 'Draft, preview only'}
         </span>
       )}
       <h2 className="font-newsreader text-2xl font-bold text-dld-text">{study.title}</h2>

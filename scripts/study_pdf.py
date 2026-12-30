@@ -10,6 +10,7 @@ import io
 import json
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -30,6 +31,7 @@ KINDS = {
     "text": "What the text says",
     "history": "History and other sources",
     "readings": "How it has been read",
+    "evidence": "Testing the model",
     "view": "Daniel\u2019s view",
     "questions": "Think it through",
 }
@@ -49,9 +51,13 @@ CENTER = style("center", "Helvetica", 10.5, GREY, alignment=TA_CENTER)
 KIND = style("kind", "Helvetica-Bold", 9.5, GOLD, spaceBefore=20, keepWithNext=1)
 HEADING = style("heading", "Times-Bold", 19, GREEN, spaceAfter=8, keepWithNext=1)
 BODY = style("body", "Helvetica", 10.5, spaceAfter=9)
+TIGHT = style("tight", "Helvetica", 10.5, spaceAfter=2, keepWithNext=1)
 VERSE = style("verse", "Times-Roman", 13.5, GREEN)
 REF = style("ref", "Helvetica-Bold", 9.5, GOLD, spaceBefore=4)
 SMALL = style("small", "Helvetica", 8.5, GREY)
+GROUP = style("group", "Times-Bold", 14.5, GREEN, spaceBefore=12, spaceAfter=6, keepWithNext=1)
+NAME = style("name", "Helvetica-Bold", 10.5, keepWithNext=1)
+SOURCE = style("source", "Helvetica", 8.5, GREY, spaceAfter=9)
 
 
 def boxed(flowables, dashed=False):
@@ -84,6 +90,25 @@ def block_flowables(block):
                        Paragraph(escape(block["source"]), SMALL)], dashed=True)]
     if kind == "list":
         return [bullets(block["items"])]
+    if kind == "references":
+        return [Paragraph(f"<b>{escape(block['label'])}:</b> {escape(', '.join(block['items']))}", SOURCE)]
+    if kind == "entries":
+        out = []
+        for item in block["items"]:
+            out += [Paragraph(escape(item["name"]), NAME), Paragraph(escape(item["text"]), BODY)]
+            if item.get("source"):
+                out[-1] = Paragraph(escape(item["text"]), TIGHT)
+                out.append(Paragraph(escape(item["source"]), SOURCE))
+        return out
+    if kind == "comparison":
+        cells = [[Paragraph(escape(s["name"]), NAME), Paragraph(escape(s["text"]), BODY)] for s in block["sides"]]
+        table = Table([cells], colWidths=[3.15 * inch] * 2, spaceAfter=14)
+        table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                   ("RIGHTPADDING", (0, 0), (-1, -1), 14)]))
+        return [table]
+    if kind == "group":
+        inner = [f for b in block["blocks"] for f in block_flowables(b)]
+        return [KeepTogether([Paragraph(escape(block["title"]), GROUP), *inner[:1]]), *inner[1:]]
     if kind == "image":
         picture = Image(str(ROOT / "public" / block["src"].lstrip("/")))
         picture._restrictSize(6.3 * inch, 7 * inch)
@@ -109,7 +134,7 @@ def main(slug):
     if found.returncode:
         raise SystemExit(found.stderr.strip())
     study = json.loads(found.stdout)
-    sample = study["status"] == "sample"
+    draft = study["status"] == "draft"
 
     logo = Image(cover_logo())
     logo._restrictSize(1.6 * inch, 1.6 * inch)
@@ -117,20 +142,23 @@ def main(slug):
              Spacer(1, 12), Paragraph(escape(study["question"]), QUESTION), Spacer(1, 26),
              Paragraph("Daniel Alvarez", CENTER)]
     if study.get("updated"):
-        story.append(Paragraph("Updated " + escape(study["updated"]), CENTER))
-    if sample:
-        story.append(Paragraph("SAMPLE: placeholder text to show the layout", CENTER))
+        story.append(Paragraph(f"Updated {date.fromisoformat(study['updated']):%B %-d, %Y}", CENTER))
+    if draft:
+        story.append(Paragraph("Draft for review", CENTER))
     story += [Spacer(1, 1.6 * inch), Paragraph(NOTICE, SMALL), PageBreak()]
 
     for section in study["sections"]:
         opening = [Paragraph(KINDS[section["kind"]], KIND), Paragraph(escape(section["heading"]), HEADING)]
         blocks = [block_flowables(block) for block in section["blocks"]]
+        if not blocks:
+            blocks = [[Paragraph("Daniel hasn\u2019t written this part yet.", BODY)]]
         # A heading never sits alone at the foot of a page.
         story.append(KeepTogether(opening + (blocks[0] if blocks else [])))
         for flowables in blocks[1:]:
             story += flowables
     if study["sources"]:
-        story += [Spacer(1, 14), Paragraph("Sources", HEADING), bullets(study["sources"], SMALL)]
+        sources = [s if isinstance(s, str) else f"{s['name']}: {s['url']}" for s in study["sources"]]
+        story += [Spacer(1, 14), Paragraph("Sources", HEADING), bullets(sources, SMALL)]
 
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 8.5)

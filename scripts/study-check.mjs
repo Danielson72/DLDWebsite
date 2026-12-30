@@ -29,28 +29,58 @@ if (!existsSync(fileURLToPath(entry))) {
 const { default: study } = await import(entry.href);
 
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
-let total = words(study.title) + words(study.question) + words(study.sources.join(' '));
+// Titles, references and source lists are left out of the total on purpose:
+// counting only the study's own prose keeps the Scripture share honest.
+let total = 0;
 let scripture = 0;
 let verses = 0;
 
-for (const section of study.sections) {
-  total += words(section.heading);
-  for (const block of section.blocks) {
-    if (typeof block === 'string') total += words(block);
-    else if (block.type === 'list') total += words(block.items.join(' '));
-    else if (block.type === 'image') total += words(block.caption ?? '');
-    else total += words(block.text);
-    if (block.type === 'verse') {
+function count(block) {
+  if (typeof block === 'string') {
+    total += words(block);
+    return;
+  }
+  switch (block.type) {
+    case 'verse':
+      total += words(block.text);
       scripture += words(block.text);
       verses += block.verses;
-    }
+      break;
+    case 'source-quote':
+      total += words(block.text);
+      break;
+    case 'list':
+      block.items.forEach(count);
+      break;
+    case 'image':
+      total += words(block.caption ?? '');
+      break;
+    case 'entries':
+      block.items.forEach((item) => count(`${item.name} ${item.text}`));
+      break;
+    case 'comparison':
+      block.sides.forEach((side) => count(side.text));
+      break;
+    case 'group':
+      block.blocks.forEach(count);
+      break;
+    case 'references':
+      break;
+    default:
+      throw new Error(`study-check.mjs does not know the block type "${block.type}"`);
   }
 }
+study.sections.forEach((section) => section.blocks.forEach(count));
 
 const problems = [];
 if (study.slug !== slug) problems.push(`slug is "${study.slug}" but the file is ${slug}.ts`);
 if (study.status === 'published' && study.sections.length === 0) {
   problems.push('status is "published" but there are no sections');
+}
+for (const section of study.sections) {
+  if (study.status === 'published' && section.blocks.length === 0) {
+    problems.push(`"${section.heading}" is still empty`);
+  }
 }
 if (verses > MAX_VERSES) problems.push(`${verses} verses quoted; the limit is ${MAX_VERSES}`);
 if (total > 0 && scripture / total > MAX_SHARE) {
@@ -59,11 +89,13 @@ if (total > 0 && scripture / total > MAX_SHARE) {
   );
 }
 // The site answers a missing file with its home page, so a bad path would
-// hand readers a broken download without any error.
+// hand readers a broken file without any error.
 if (flag !== '--json') {
-  for (const { file } of study.downloads) {
+  const files = study.downloads.map((download) => download.file);
+  if (study.explore) files.push(`${study.explore.href}index.html`, study.explore.poster);
+  for (const file of files) {
     if (!existsSync(fileURLToPath(new URL(`public${file}`, root)))) {
-      problems.push(`download is missing: public${file}`);
+      problems.push(`file is missing: public${file}`);
     }
   }
 }

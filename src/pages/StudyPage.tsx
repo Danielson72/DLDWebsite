@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DLDNav } from '../components/layout/DLDNav';
 import { DLDFooter } from '../components/layout/DLDFooter';
 import { ScriptureNotice } from '../components/studies/ScriptureNotice';
+import { StudyExplore } from '../components/studies/StudyExplore';
 import { StudySectionView } from '../components/studies/StudySectionView';
 import { findStudy } from '../content/studies';
 import type { Study } from '../content/studies/types';
@@ -34,6 +36,11 @@ function Downloads({ study }: { study: Study }) {
           <span className="ml-2 font-normal opacity-80">{download.detail}</span>
         </a>
       ))}
+      {study.video && (
+        <a href={study.video} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+          Watch the teaching
+        </a>
+      )}
       <button type="button" onClick={() => window.print()} className={secondaryButton}>
         Print this study
       </button>
@@ -45,7 +52,7 @@ function StudyNotFound() {
   usePageMeta(
     'Study not found | Daniel in the Lion’s Den',
     'Bible studies on controversial texts and hard questions.',
-    '/studies'
+    '/studies',
   );
   return (
     <>
@@ -69,81 +76,87 @@ function StudyNotFound() {
 function StudyArticle({ study }: { study: Study }) {
   usePageMeta(`${study.title} | Daniel in the Lion’s Den`, study.summary, `/studies/${study.slug}`);
 
+  // Closed groups would print as bare titles, so open them all first.
+  useEffect(() => {
+    const openGroups = () =>
+      document.querySelectorAll('.study-print details').forEach((group) => {
+        (group as HTMLDetailsElement).open = true;
+      });
+    window.addEventListener('beforeprint', openGroups);
+    return () => window.removeEventListener('beforeprint', openGroups);
+  }, []);
+
   return (
     <div className="study-print">
       <DLDNav />
       <main style={{ backgroundColor: '#001315' }}>
-        <article className="mx-auto max-w-3xl px-6 py-14">
-          <Link
-            to="/studies"
-            className="study-back font-manrope text-sm font-semibold text-dld-text/70 hover:text-[#EEC14E]"
-          >
-            ← All studies
-          </Link>
+        <article>
+          <div className="mx-auto max-w-3xl px-6 pb-12 pt-14">
+            <Link
+              to="/studies"
+              className="study-back font-manrope text-sm font-semibold text-dld-text/70 hover:text-[#EEC14E]"
+            >
+              ← All studies
+            </Link>
 
-          <header className="mt-6 border-b border-[#EEC14E]/20 pb-10">
-            {study.status === 'sample' && (
-              <p className="mb-5 rounded-lg border border-[#EEC14E]/40 px-4 py-3 font-manrope text-sm font-semibold text-[#EEC14E]">
-                Sample only. The text below is placeholder text to show the layout.
+            <header className="mt-6">
+              {study.status === 'draft' && (
+                <p className="mb-5 rounded-lg border border-[#EEC14E]/40 px-4 py-3 font-manrope text-sm font-semibold text-[#EEC14E]">
+                  Draft for Daniel to review. The live site shows this study as coming soon.
+                </p>
+              )}
+              <h1 className="font-newsreader text-4xl font-bold text-[#EEC14E] sm:text-5xl">
+                {study.title}
+              </h1>
+              <p className="mt-4 font-newsreader text-xl italic text-dld-text">{study.question}</p>
+              <p className="mt-4 font-manrope text-sm text-dld-text/60">
+                Daniel Alvarez
+                {study.updated && <>, updated {formatDate(study.updated)}</>}
               </p>
-            )}
-            <h1 className="font-newsreader text-4xl font-bold text-[#EEC14E] sm:text-5xl">
-              {study.title}
-            </h1>
-            <p className="mt-4 font-newsreader text-xl italic text-dld-text">{study.question}</p>
-            <p className="mt-4 font-manrope text-sm text-dld-text/60">
-              Daniel Alvarez
-              {study.updated && <>, updated {formatDate(study.updated)}</>}
-            </p>
-            <div className="mt-8">
-              <Downloads study={study} />
-            </div>
-          </header>
-
-          {(study.explore || study.video) && (
-            <div className="study-explore mt-10 rounded-xl bg-[#0e2325] p-6 font-manrope text-dld-muted">
-              {study.explore && (
-                <>
-                  <p className="mb-4 text-sm">{study.explore.description}</p>
-                  <a href={study.explore.href} className={secondaryButton}>
-                    {study.explore.label}
-                  </a>
-                </>
-              )}
-              {study.video && (
-                <a
-                  href={study.video}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${secondaryButton} ${study.explore ? 'mt-3 sm:ml-3 sm:mt-0' : ''}`}
-                >
-                  Watch the teaching
-                </a>
-              )}
-            </div>
-          )}
-
-          <div className="mt-12 space-y-14">
-            {study.sections.map((section) => (
-              <StudySectionView key={section.heading} section={section} />
-            ))}
+              <div className="mt-8">
+                <Downloads study={study} />
+              </div>
+            </header>
           </div>
 
-          {study.sources.length > 0 && (
-            <section className="mt-14">
-              <h2 className="font-newsreader text-2xl font-bold text-dld-text">Sources</h2>
-              <ul className="mt-4 list-disc space-y-2 pl-5 font-manrope text-sm text-dld-muted marker:text-[#EEC14E]">
-                {study.sources.map((source) => (
-                  <li key={source}>{source}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {study.explore && <StudyExplore explore={study.explore} />}
 
-          <div className="mt-14 border-t border-[#EEC14E]/20 pt-8">
-            <Downloads study={study} />
-            <div className="mt-8">
-              <ScriptureNotice />
+          <div className="mx-auto max-w-3xl px-6 pb-14">
+            <div className="space-y-14">
+              {study.sections.map((section) => (
+                <StudySectionView key={section.heading} section={section} />
+              ))}
+            </div>
+
+            {study.sources.length > 0 && (
+              <section className="mt-14">
+                <h2 className="font-newsreader text-2xl font-bold text-dld-text">Sources</h2>
+                <ul className="mt-4 list-disc space-y-2 pl-5 font-manrope text-sm text-dld-muted marker:text-[#EEC14E]">
+                  {study.sources.map((source) =>
+                    typeof source === 'string' ? (
+                      <li key={source}>{source}</li>
+                    ) : (
+                      <li key={source.url}>
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-[#EEC14E] hover:underline"
+                        >
+                          {source.name}
+                        </a>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            )}
+
+            <div className="mt-14 border-t border-[#EEC14E]/20 pt-8">
+              <Downloads study={study} />
+              <div className="mt-8">
+                <ScriptureNotice />
+              </div>
             </div>
           </div>
         </article>

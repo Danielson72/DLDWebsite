@@ -33,18 +33,56 @@ export interface ImageBlock {
   caption?: string;
 }
 
+/** Verses to look up, without their text. They don't count toward the NKJV limits. */
+export interface ReferencesBlock {
+  type: 'references';
+  label: string;
+  /** Full references, e.g. "Daniel 4:10-11". */
+  items: string[];
+}
+
+/** Named items, such as the parts of a model or the maps in a timeline. */
+export interface EntriesBlock {
+  type: 'entries';
+  items: { name: string; text: string; source?: string }[];
+}
+
+/** Two readings of the same verse, side by side. */
+export interface ComparisonBlock {
+  type: 'comparison';
+  sides: [{ name: string; text: string }, { name: string; text: string }];
+}
+
+/** Blocks a reader opens with a tap. Long studies stay easy to scan on a phone. */
+export interface GroupBlock {
+  type: 'group';
+  title: string;
+  open?: boolean;
+  blocks: Exclude<StudyBlock, GroupBlock>[];
+}
+
 /** A plain string is a paragraph. */
-export type StudyBlock = string | VerseBlock | SourceQuoteBlock | ListBlock | ImageBlock;
+export type StudyBlock =
+  | string
+  | VerseBlock
+  | SourceQuoteBlock
+  | ListBlock
+  | ImageBlock
+  | ReferencesBlock
+  | EntriesBlock
+  | ComparisonBlock
+  | GroupBlock;
 
 /**
  * What a section is, shown as a small label above its heading. Readers can
  * always tell Scripture from history, and both from Daniel's own view.
  */
-export type SectionKind = 'text' | 'history' | 'readings' | 'view' | 'questions';
+export type SectionKind = 'text' | 'history' | 'readings' | 'evidence' | 'view' | 'questions';
 
 export interface StudySection {
   kind: SectionKind;
   heading: string;
+  /** Leave empty in a `view` section until Daniel has written it. */
   blocks: StudyBlock[];
 }
 
@@ -62,10 +100,10 @@ export interface Study {
   slug: string;
   /**
    * published: the card opens the full study.
-   * coming:    the card shows, marked "Coming soon", with no page to open.
-   * sample:    shows only on previews, never on the live site.
+   * draft:     the full study on previews; only a "Coming soon" card on the live site.
+   * coming:    only a "Coming soon" card, everywhere.
    */
-  status: 'published' | 'coming' | 'sample';
+  status: 'published' | 'draft' | 'coming';
   title: string;
   /** The question the study asks, in one line. */
   question: string;
@@ -76,11 +114,14 @@ export interface Study {
   /** ISO date (YYYY-MM-DD) of publication or last revision. */
   updated?: string;
   sections: StudySection[];
-  /** Something to open beside the text, such as a 3D model. */
-  explore?: { label: string; href: string; description: string };
+  /**
+   * An interactive page that opens inside the study, such as a 3D model. Its
+   * files live in public/studies/<slug>/, and `href` ends in a slash.
+   */
+  explore?: { title: string; description: string; href: string; poster: string };
   /** YouTube link for the video teaching, if there is one. */
   video?: string;
   downloads: StudyDownload[];
   /** Books, articles, manuscripts and maps used. */
-  sources: string[];
+  sources: (string | { name: string; url: string })[];
 }
